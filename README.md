@@ -110,11 +110,8 @@ MuMu 模拟器开启 Root 的方法：`adb shell setprop persist.nemu.root_state
 
 实现位于 `root/AccountPathDetector.kt`，纯只读扫描（`ls / stat / grep`），不会改动游戏数据。扫描 `/data/data/<pkg>/` 的 `shared_prefs`、`databases`、`files` 三处后按以下顺序给出候选：
 
-1. **内置规则**（`PRESETS`）：已确认过的游戏直接给路径，命中后不再叠加通用扫描结果；目前收录：
-   - 明日方舟（`com.hypergryph.arknights`）：`shared_prefs/HypergryphSdkPreferences.xml`、`shared_prefs/com.hypergryph.arknights.v2.playerprefs.xml`
-   - 第七史诗（国际服，`com.stove.epic7.google`）：`shared_prefs/com.stove.auth.xml`（STOVE 登录态：accessToken / user / recentLogin / gameProfile；`Cocos2dxPrefsFile.xml` 是本地设置，facebook / google / singular 等为 SDK 噪声）
-   - 第七史诗（国服，`com.zlongame.cn.epicseven`）：`shared_prefs/pdsdk_logininfo_sp_file.xml`、`shared_prefs/pdsdk_userinfo_sp.xml`、`databases/1611630374326_new.db`。第三个是紫龙 PDSDK 的账号列表数据库（`pd_acc` 表：`state=1` 且 `time_stamp` 最新的那一行是当前账号）；**只换前两个 XML 不够**——游戏启动时 PDSDK 会按数据库里的当前账号/最近登录账号覆盖登录信息，导致切完还是旧账号。
-   - 内置规则支持 `shared_prefs/...`、`databases/...`、`files/...` 三类路径（按文件实际存在才加入）。
+1. **内置规则**（`PRESETS`）：对已验证过的包直接给出账号数据路径（具体名单与路径见源码 `AccountPathDetector.kt`），命中后不再叠加通用扫描结果；支持 `shared_prefs/...`、`databases/...`、`files/...` 三类路径（按文件实际存在才加入）。
+   - 登录态通常同时存于 `shared_prefs` 的登录信息 XML 与 `databases` 的账号列表数据库；**如果只备份 XML，某些 SDK 会在游戏启动时按数据库里的当前账号覆盖登录信息**，所以内置规则会把两者一起纳入。
 2. **通用关键词规则**：`shared_prefs` 下文件内容命中 `token/uid/account/userid/user_id/user_name/username/login/session/openid/passport/credential`（去掉了过于宽泛的裸 `user`，避免 `user.region` / `user.language` 误报），或文件名命中 `account/user/login/auth/token/session/uid/openid/passport/playerprefs`（去掉了 `sdk`）；同时过滤推送 / 统计 / 崩溃 / 日志 / 第三方 SDK 等噪声词（jpush、crash、eventlog、analytics、google、gms、facebook、singular、firebase、crashlytics、admob、funding、measurement、datatransport、appevents、sdk_log、log_database、iap、bugly、emas、exoplayer、pri_tencent、analysis、tdpref、platformproperty、lebian、cocos2dxprefs 等）。内容命中 ≥ 2 处，或文件名命中且内容 ≥ 1 处的文件默认勾选；文件名命中但内容 0 命中的列为「其他可选」；仅内容命中 1 处且文件名无特征的直接忽略。
 3. **兜底**：若没有明确命中，默认勾选整个 `shared_prefs` 目录、非噪声的数据库文件（≤100MB）以及文件名与账号相关的 `files` 文件（≤5MB）。
 4. 什么都扫不到时，会在表单里提示未识别到账号数据，引导展开「高级设置」手动选择（常见位置 `shared_prefs`、`databases`、`files`）。
@@ -124,16 +121,16 @@ MuMu 模拟器开启 Root 的方法：`adb shell setprop persist.nemu.root_state
 ## 实测验证摘要
 
 - **端到端切号**：使用独立测试 App（数据写在 `shared_prefs/data.xml` 与 `files/acc.txt`）验证 6 步切号、回写旧槽位、权限 / SELinux 恢复、清缓存、删除槽位与删除游戏；测试数据已清理。
-- **自动识别**：在模拟器中识别出明日方舟 2 项、第七史诗国际服 1 项、第七史诗国服 3 项（含 `databases/1611630374326_new.db`），没有把推送 / 统计 / 第三方 SDK 噪声混入。
+- **自动识别**：在模拟器中对多个内置预设验证了不同的命中数量（1 项、2 项、3 项），均只勾选账号相关文件，没有把推送 / 统计 / 第三方 SDK 噪声混入。
 - **横屏 UI**：在 1280×720（640×336dp）横屏模拟器上验证首页、游戏列表、新增/编辑页、应用选择弹窗、设置页与保存槽位对话框的紧凑布局。
-- **国服真实切号**：在已 Root 模拟器中创建第七史诗（国服）的三个槽位，双向切换后 `pdsdk_logininfo_sp_file.xml` 与 `pd_acc.state` 均随槽位变化，游戏自动登录并进入游戏；旧槽位回写后仍保留各自最新的登录态。
+- **真实游戏切号**：在已 Root 模拟器中为同一游戏配置三个槽位，双向切换后登录信息 XML 与账号列表数据库里的当前账号均随槽位变化，游戏自动登录并进入游戏；旧槽位回写后仍保留各自最新的登录态。
 
-> 注意：切号本质是恢复上次离开该账号时保存的登录票据（PDSDK token / STOVE accessToken 等），票据会过期或被服务器刷新、被其它设备登录顶掉；如果切回旧槽位提示「登录失效，请重新登录」，用游戏自带的切换账号重新登录一次后用「保存当前账号」覆盖该槽位即可。另外，升级前保存的旧槽位快照若缺少新加入的目标路径（例如第七史诗国服的 `databases/1611630374326_new.db`），需要在编辑页重新点「自动识别账号数据」并重新保存各槽位。
+> 注意：切号本质是恢复上次离开该账号时保存的登录票据（登录 token 等），票据会过期或被服务器刷新、被其它设备登录顶掉；如果切回旧槽位提示「登录失效，请重新登录」，用游戏自带的切换账号重新登录一次后用「保存当前账号」覆盖该槽位即可。另外，升级前保存的旧槽位快照若缺少新加入的目标路径（例如 `databases/...` 账号列表数据库），需要在编辑页重新点「自动识别账号数据」并重新保存各槽位。
 
 ## 已知限制
 
 - 需要在已 Root（能 `su` 到 uid 0）的模拟器/设备上运行；libsu 已设置 `FLAG_MOUNT_MASTER`，不支持 `--mount-master` 的 su 实现可能提示 `unrecognized option`，但部分环境下仍可正常读取与切号。
-- 内置预设收录「明日方舟」「第七史诗（国际服）」「第七史诗（国服）」；其中第七史诗（国服）已完成双向切换实测，其余两条规则的路径按实机文件内容确认，未做跨账号实际切换验证。其他游戏走通用关键词规则 + 兜底（整个 shared_prefs / databases / files），若某游戏把账号存在非常规位置，需要展开「高级设置」用 Root 文件浏览器手动勾选一次。
+- 内置预设的路径按实机文件内容确认；部分预设已完成双向切换实测，其余尚未做跨账号实际切换验证。其他游戏走通用关键词规则 + 兜底（整个 shared_prefs / databases / files），若某游戏把账号存在非常规位置，需要展开「高级设置」用 Root 文件浏览器手动勾选一次。
 - 自动识别依赖 Root 权限；未授权时表单会提示无法扫描，请先在 KernelSU 授予权限并重启 App。
 - 自动启动兜底依赖 `monkey` 命令；若系统不提供且 `getLaunchIntentForPackage` 返回空，会提示「账号文件已切换成功，但自动启动游戏失败」。
 - 快照保存在 App 私有目录 `files/backups/<gameId>/<slotId>`，卸载 App 会一并丢失。
