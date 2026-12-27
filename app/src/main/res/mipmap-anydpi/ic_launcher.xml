@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8.0 以下的传统图标（矢量图） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#1B2433"
+        android:pathData="M24,4 L84,4 A20,20 0 0 1 104,24 L104,84 A20,20 0 0 1 84,104 L24,104 A20,20 0 0 1 4,84 L4,24 A20,20 0 0 1 24,4 Z" />
+    <path
+        android:fillColor="#7AA2FF"
+        android:pathData="M40,40 C33,40 28.5,45 27,52 L23.5,65 C22,71.5 26,76 31,74 L37.5,70.5 C38.8,69.8 40.3,69.4 42,69.4 L66,69.4 C67.7,69.4 69.2,69.8 70.5,70.5 L77,74 C82,76 86,71.5 84.5,65 L81,52 C79.5,45 75,40 68,40 Z" />
+    <path
+        android:fillColor="#0E1014"
+        android:pathData="M38.2,50.2 L42.2,50.2 L42.2,54.2 L46.2,54.2 L46.2,58.2 L42.2,58.2 L42.2,62.2 L38.2,62.2 L38.2,58.2 L34.2,58.2 L34.2,54.2 L38.2,54.2 Z" />
+    <path
+        android:fillColor="#0E1014"
+        android:pathData="M66.5,52.5 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path
+        android:fillColor="#0E1014"
+        android:pathData="M72.5,59.5 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path
+        android:fillColor="#5FD4A0"
+        android:pathData="M49,28 L49,31.4 L36.5,31.4 L42.2,25.7 L39.8,23.3 L30,33.1 L39.8,42.9 L42.2,40.5 L36.5,34.8 L49,34.8 L49,38.2 Z" />
+    <path
+        android:fillColor="#5FD4A0"
+        android:pathData="M59,38.2 L59,34.8 L71.5,34.8 L65.8,40.5 L68.2,42.9 L78,33.1 L68.2,23.3 L65.8,25.7 L71.5,31.4 L59,31.4 L59,28 Z" />
+</vector>
